@@ -75,7 +75,7 @@ These 3 features have AUC ≤ 0.62 at the window level. Including them in the vo
 
 | Configuration | Accuracy | Mean F1 |
 |---|---|---|
-| Bulky Hydrophobic alone | 84.54% | 84.26% |
+| Bulky Hydrophobic alone | 84.24% | 84.24% |
 | Top 4 features, k≥3 | 86.46% | 86.15% |
 | **Top 4 features, k≥4 (unanimous)** | **89.70%** | **89.70%** |
 | Full 7 features, k≥5 (v7) | 89.47% | 89.41% |

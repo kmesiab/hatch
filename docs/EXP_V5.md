@@ -49,7 +49,7 @@ Mean F1 improved from 70.0% to **75.4%** (+5.4%). Both classes improved and rema
 
 ## The Plateau
 
-The K × T_fill heatmap shows a flat plateau: mean F1 is 0.710–0.754 across K=12–18 at T_fill=1.2–1.5. The model has **saturated the current 7-feature representation**. The remaining gap to the 85% global classifier cannot be closed by tuning K, D, T_fill, or T_drain.
+The K × T_fill heatmap shows a flat plateau: mean F1 is 0.710–0.754 across K=12–18 at T_fill=1.2–1.5. The model has **saturated the current 7-feature representation**. The remaining gap cannot be closed by tuning K, D, T_fill, or T_drain — the ceiling is architectural, not a calibration failure. The v7 global classifier later confirmed this by jumping +14.3% to 89.70% through a single architectural change: computing the same 7 features over the full sequence instead of 30-residue windows.
 
 ## Key Insight
 

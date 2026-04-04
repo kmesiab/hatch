@@ -92,6 +92,62 @@ Mean inference time: **0.052 ms/sequence** (200-run benchmark, 142-residue seque
 | `global_thresholds_v7_cd.json` | CD-optimized thresholds |
 | `hatch_v7_final.png` | 4-panel final comparison visualization |
 
+---
+
+## v7.1: 4-Feature Unanimous Vote (Ablation Study) {#v71-ablation}
+
+**Hypothesis:** The 3 Tier-2 features (Proline, Net Charge, H-Bond Potential) are net noise contributors at the global scale. Dropping them and requiring unanimous agreement among the 4 Tier-1 features will improve accuracy by reducing false positives from weak feature votes.
+
+**Architecture:** Identical to v7, but with 4 features and k=4 (unanimous vote) instead of 7 features and k≥5.
+
+```python
+TIER_1_FEATURES = ['freq_bulky_hydrophobics', 'shannon_entropy',
+                   'flex_norm_avg', 'hydro_norm_avg']
+
+conditions_met = sum(
+    features[feat] >= threshold[feat] if folded_is_high[feat]
+    else features[feat] <= threshold[feat]
+    for feat in TIER_1_FEATURES
+)
+return 'FOLDED' if conditions_met == 4 else 'DISORDERED'
+```
+
+**Results:**
+
+| Configuration | Accuracy | Mean F1 | F1 Folded | F1 Disordered |
+|---|---|---|---|---|
+| v7 (7 features, k≥5) | 89.47% | 89.41% | 90.21% | 88.62% |
+| **v7.1 (4 features, unanimous)** | **89.70%** | **89.65%** | **89.84%** | **89.43%** |
+
+**Single-feature accuracy on the 5,680-sequence test set:**
+
+| Feature | Solo Accuracy |
+|---|---|
+| Shannon Entropy | 85.51% |
+| Bulky Hydrophobic Freq | 84.24% |
+| Flexibility | 77.10% |
+| Hydrophobicity (mean) | 74.42% |
+| Proline Frequency | 62.78% |
+| Net Charge | 73.98% |
+| H-Bond Potential | 60.40% |
+
+**The scale inversion finding:** Shannon Entropy wins globally (85.51% solo) despite having lower window-level AUC (0.785) than Bulky Hydrophobic (0.838). The ranking inverts at the global scale because sequence complexity is the information-theoretic prerequisite for folding. See [SCIENCE.md](SCIENCE.md) for the full analysis.
+
+**Robustness (remove one Tier-1 feature):**
+
+| Removed Feature | Accuracy | Drop |
+|---|---|---|
+| Bulky Hydrophobic Freq | 89.31% | −0.39% |
+| Shannon Entropy | 87.15% | −2.55% |
+| Flexibility | 88.45% | −1.25% |
+| Hydrophobicity (mean) | 88.92% | −0.78% |
+
+The classifier is not fragile. No single feature is load-bearing. The four features are measuring the same underlying physical phenomenon from different angles.
+
+---
+
 ## Next Steps
 
-See [ROADMAP.md](ROADMAP.md) for v8+ directions. The most promising path is the **Hybrid Architecture**: use the global classifier as the primary signal, and use the v5 sliding window only for sequences where the global vote is 3/7 or 4/7 (the ambiguous middle). This could push past 91% by combining the holistic view with the local disorder detection capability.
+The v7.1 classifier is the current production version. See [ROADMAP.md](ROADMAP.md) for v8+ directions. The most promising path is the **Hybrid Architecture**: use the global unanimous vote as the primary signal, and use the v5 sliding window only for sequences where the global vote is 3/4 (the ambiguous middle). This could push past 91% by combining the holistic view with the local disorder detection capability.
+
+The key scientific findings from this series are documented in [SCIENCE.md](SCIENCE.md).
