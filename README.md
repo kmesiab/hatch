@@ -18,33 +18,39 @@ Forked from [`kmesiab/concept-model-experiment-protein-folding`](https://github.
 | v4 | AUC-weighted scoring | 70.0% | 73.9% | 66.1% | 400 seqs |
 | v5 | Coordinate Descent calibration | 75.4% | 77.0% | 73.8% | 400 seqs |
 | v6 | Multi-scale ensemble | 75.4% | 77.0% | 73.8% | 400 seqs |
-| **v7** | **Global classifier + CD** | **89.4%** | **90.2%** | **88.6%** | **5,680 seqs** |
+| v7 | Global classifier + CD (7 features, k≥5) | 89.4% | 90.2% | 88.6% | 5,680 seqs |
+| **v7.1** | **4-feature unanimous vote** | **89.7%** | **89.8%** | **89.6%** | **5,680 seqs** |
 
-The sliding window approach plateaued at **75.4% mean F1** after six versions of architectural improvement. A single architectural change — computing features over the full sequence instead of 30-residue windows — produced a **+14% jump** to 89.4%.
+The sliding window approach plateaued at **75.4% mean F1** after six versions of architectural improvement. A single architectural change — computing features over the full sequence instead of 30-residue windows — produced a **+14% jump** to 89.4%. A subsequent ablation study showed the 3 weakest features add noise rather than signal: dropping them and requiring unanimous agreement among the 4 strong features produces the best result at **89.70%** with a simpler model.
 
 ---
 
 ## Quick Start
 
 ```python
-from inference_engine_v7 import load_v7_classifier
+# v7.1 — recommended (4 features, unanimous vote, 89.70% accuracy)
+from inference_engine_v7_1 import load_v71_classifier
 
-clf = load_v7_classifier()
+clf = load_v71_classifier()
 
 # Hemoglobin alpha (folded)
 result = clf.classify("MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPH...")
-# {'prediction': 'FOLDED', 'conditions_met': 7, 'confidence': 1.0, 'elapsed_ms': 0.052}
+# {'prediction': 'FOLDED', 'conditions_met': 4, 'confidence': 1.0, 'elapsed_ms': 0.052}
 
 # p53 TAD (disordered)
 result = clf.classify("MEEPQSDPSVEPPLSQETFSDLWKLLPENNVLSPLPSQAMDDLML...")
-# {'prediction': 'DISORDERED', 'conditions_met': 3, 'confidence': 0.43, 'elapsed_ms': 0.059}
+# {'prediction': 'DISORDERED', 'conditions_met': 2, 'confidence': 0.50, 'elapsed_ms': 0.041}
 ```
 
 ---
 
-## The Seven Features
+## The Features
 
-Hatch classifies proteins using seven biophysical properties. In v7, these are computed as whole-protein averages. A protein is predicted **FOLDED** if it meets ≥ 5 of the 7 conditions.
+Hatch classifies proteins using biophysical properties computed as whole-protein averages. An ablation study identified a clean two-tier structure:
+
+### Tier 1 — The Four Signal Features (v7.1)
+
+A protein is predicted **FOLDED** if all 4 conditions are met (unanimous vote). These 4 features alone achieve **89.70% accuracy**.
 
 | Feature | Window AUC | Direction | CD Threshold | Biological Rationale |
 |---|---|---|---|---|
@@ -52,31 +58,49 @@ Hatch classifies proteins using seven biophysical properties. In v7, these are c
 | Shannon Entropy | 0.785 | high=folded | 3.8419 | Folded proteins require diverse amino acid composition |
 | Flexibility | 0.778 | low=folded | 0.8345 | Rigid backbone is a prerequisite for stable tertiary structure |
 | Hydrophobicity | 0.764 | high=folded | 0.4030 | Hydrophobic collapse drives folding |
-| Proline Frequency | 0.617 | low=folded | 0.0532 | Proline breaks alpha-helices; low proline = more helix-compatible |
-| Net Charge | 0.599 | low=folded | 0.0465 | High net charge expands the chain via electrostatic repulsion |
-| H-Bond Potential | 0.598 | low=folded | 1.1277 | Disordered proteins have more exposed H-bond donors/acceptors |
 
-AUC values measured on 794,870 training windows (646,623 folded, 148,247 disordered). **Bulky Hydrophobic Frequency is the dominant discriminative feature** — nearly 0.08 AUC units above the next best feature.
+### Tier 2 — Noise Features (dropped in v7.1)
+
+These 3 features have AUC ≤ 0.62 at the window level. Including them in the vote dilutes the signal from Tier 1 and slightly reduces overall accuracy.
+
+| Feature | Window AUC | Why Dropped |
+|---|---|---|
+| Proline Frequency | 0.617 | Marginal discriminative power; adds noise to the vote |
+| Net Charge | 0.599 | Single charged residues dominate at short sequence lengths |
+| H-Bond Potential | 0.598 | Barely above random; 3.45× weaker than Bulky Hydrophobic |
+
+### Ablation Results
+
+| Configuration | Accuracy | Mean F1 |
+|---|---|---|
+| Bulky Hydrophobic alone | 84.54% | 84.26% |
+| Top 4 features, k≥3 | 86.46% | 86.15% |
+| **Top 4 features, k≥4 (unanimous)** | **89.70%** | **89.70%** |
+| Full 7 features, k≥5 (v7) | 89.47% | 89.41% |
+
+The Hydrophobic Core alone — a single threshold on a single feature — already outperforms PONDR-FIT (81%), IUPred (80%), and DISOPRED3 (82%). The other three Tier 1 features add the remaining 5% by catching edge cases where hydrophobic composition is atypical.
+
+AUC values measured on 794,870 training windows (646,623 folded, 148,247 disordered).
 
 ---
 
-## The v7 Architecture
+## The v7.1 Architecture
 
 ```python
 # Whole-protein global feature averages
-features = compute_global_features(seq)   # 7-element float vector
+features = compute_features(seq)   # 4-element float vector
 
-# k-of-7 threshold vote with CD-calibrated thresholds
+# Unanimous vote: all 4 conditions must be met
 conditions_met = sum(
-    features[i] >= threshold[feat] if folded_is_high[feat]
-    else features[i] <= threshold[feat]
-    for i, feat in enumerate(FEATURE_NAMES)
+    features[feat] >= threshold[feat] if folded_is_high[feat]
+    else features[feat] <= threshold[feat]
+    for feat in FEATURE_NAMES
 )
 
-return 'FOLDED' if conditions_met >= 5 else 'DISORDERED'
+return 'FOLDED' if conditions_met == 4 else 'DISORDERED'
 ```
 
-O(n) time. No GPU. No external database. No sequence alignment.
+O(n) time. No GPU. No external database. No sequence alignment. The simplest correct version of HATCH.
 
 ---
 
@@ -160,7 +184,8 @@ Full per-version experiment documentation is in [`docs/EXPERIMENTS.md`](docs/EXP
 
 ```
 hatch/
-├── inference_engine_v7.py       ← Production classifier (use this)
+├── inference_engine_v7_1.py     ← Production classifier (use this) ✓
+├── inference_engine_v7.py       ← 7-feature global classifier
 ├── inference_engine_v5.py       ← Best sliding window classifier
 ├── global_classifier.py         ← Global classifier training + evaluation
 ├── global_cd_optimizer.py       ← Coordinate Descent optimizer (global)
@@ -183,8 +208,8 @@ hatch/
 ```bash
 pip install numpy pandas scikit-learn matplotlib requests
 
-# Classify a sequence (v7 — production)
-python3 inference_engine_v7.py
+# Classify a sequence (v7.1 — production, recommended)
+python3 inference_engine_v7_1.py
 
 # Run the full v7 pipeline (downloads data, trains, evaluates)
 python3 global_classifier.py
