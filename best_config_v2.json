@@ -1,0 +1,15 @@
+{
+  "N": 2,
+  "D": 3,
+  "K": 6,
+  "score_threshold": 4,
+  "W": 30,
+  "accuracy": 0.5115,
+  "f1_folded": 0.3182,
+  "f1_disordered": 0.6194,
+  "mean_f1": 0.4688,
+  "precision_folded": 0.5266,
+  "recall_folded": 0.228,
+  "precision_dis": 0.5073,
+  "recall_dis": 0.795
+}
