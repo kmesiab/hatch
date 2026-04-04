@@ -1,0 +1,13 @@
+{
+  "T_fill": 3,
+  "T_drain": 2,
+  "K": 8,
+  "D": 3,
+  "super_hatch": true,
+  "accuracy": 0.6525,
+  "f1_folded": 0.6427,
+  "f1_disordered": 0.6618,
+  "mean_f1": 0.6522,
+  "W": 30,
+  "N": 2
+}
