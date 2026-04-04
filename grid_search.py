@@ -44,10 +44,10 @@ SCORE_THRESHOLDS = [4, 5, 6]
 
 def run_grid_search(output_csv: str = "optimization_report.csv") -> pd.DataFrame:
     total = len(WINDOW_SIZES) * len(CUP_DEPTHS) * len(SCORE_THRESHOLDS)
-    print(f"\n[Hatch Grid Search] {total} combinations to evaluate")
-    print(f"  W ∈ {WINDOW_SIZES}")
-    print(f"  K ∈ {CUP_DEPTHS}")
-    print(f"  score_threshold ∈ {SCORE_THRESHOLDS}\n")
+    print(f"\n[Hatch Grid Search] {total} combinations to evaluate", flush=True)
+    print(f"  W ∈ {WINDOW_SIZES}", flush=True)
+    print(f"  K ∈ {CUP_DEPTHS}", flush=True)
+    print(f"  score_threshold ∈ {SCORE_THRESHOLDS}\n", flush=True)
 
     results: List[Dict] = []
     threshold_cache: Dict[int, tuple] = {}  # W → (thresholds, train_means, meta)
@@ -58,7 +58,7 @@ def run_grid_search(output_csv: str = "optimization_report.csv") -> pd.DataFrame
     for W in WINDOW_SIZES:
         # Train once per window size (expensive step — cache it)
         if W not in threshold_cache:
-            print(f"── Training W={W} ──────────────────────────────────────────")
+            print(f"── Training W={W} ──────────────────────────────────────────", flush=True)
             thresholds, train_means, meta = train(window_size=W, step=1)
             threshold_cache[W] = (thresholds, train_means, meta)
             # Persist thresholds for reproducibility
@@ -67,7 +67,7 @@ def run_grid_search(output_csv: str = "optimization_report.csv") -> pd.DataFrame
             thresholds, train_means, meta = threshold_cache[W]
 
         test_sequences = meta["test_sequences"]
-        print(f"  Test set size: {len(test_sequences)} sequences")
+        print(f"  Test set size: {len(test_sequences)} sequences", flush=True)
 
         for K, score_thresh in product(CUP_DEPTHS, SCORE_THRESHOLDS):
             combo_idx += 1
@@ -104,7 +104,8 @@ def run_grid_search(output_csv: str = "optimization_report.csv") -> pd.DataFrame
             print(
                 f"  [{combo_idx:2d}/{total}] W={W} K={K} score≥{score_thresh} → "
                 f"acc={row['accuracy']:.3f} f1_fold={row['f1_folded']:.3f} "
-                f"f1_dis={row['f1_disordered']:.3f}  (ETA {eta:.0f}s)"
+                f"f1_dis={row['f1_disordered']:.3f}  (ETA {eta:.0f}s)",
+                flush=True
             )
 
     df = pd.DataFrame(results)

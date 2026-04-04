@@ -1,0 +1,8 @@
+{
+  "W": 40,
+  "K": 6,
+  "score_threshold": 4,
+  "accuracy": 0.3521,
+  "f1_folded": 0.3491,
+  "f1_disordered": 0.3551
+}
