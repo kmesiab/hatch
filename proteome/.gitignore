@@ -1,0 +1,4 @@
+# Raw FASTA files (large, reproducible via curl)
+*.fasta
+*.fasta.gz
+human_swissprot.fasta
