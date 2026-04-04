@@ -6,6 +6,23 @@ A first-principles disorder prediction for every reviewed human protein in UniPr
 
 ---
 
+## 📥 Get the Dataset
+
+> **[⬇ Download hatch_v7.1_human_proteome_map.tar.gz (1.2 MB)](https://github.com/kmesiab/hatch/raw/main/proteome/hatch_v7.1_human_proteome_map.tar.gz)**
+
+Or grab it directly from the terminal:
+
+```bash
+curl -LO https://github.com/kmesiab/hatch/raw/main/proteome/hatch_v7.1_human_proteome_map.tar.gz
+tar -xzf hatch_v7.1_human_proteome_map.tar.gz
+```
+
+The tarball contains everything in one flat directory — the full TSV dataset, all four analysis figures, the self-contained scanner script, and this README. No pip installs required to run the classifier itself.
+
+Browse the raw data directly on GitHub: **[`human_disorder_map.tsv`](human_disorder_map.tsv)**
+
+---
+
 ## Dataset
 
 **File:** `human_disorder_map.tsv`  
