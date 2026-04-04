@@ -1,0 +1,23 @@
+{
+  "midpoints": {
+    "hydro_norm_avg": 0.40298927396926704,
+    "flex_norm_avg": 0.8345485697797597,
+    "h_bond_potential_avg": 1.1276559328760984,
+    "abs_net_charge_prop": 0.04652782463288718,
+    "shannon_entropy": 3.8419345888469274,
+    "freq_proline": 0.05316725146198831,
+    "freq_bulky_hydrophobics": 0.2607330440739895
+  },
+  "folded_is_high": {
+    "hydro_norm_avg": true,
+    "flex_norm_avg": false,
+    "h_bond_potential_avg": false,
+    "abs_net_charge_prop": false,
+    "shannon_entropy": true,
+    "freq_proline": false,
+    "freq_bulky_hydrophobics": true
+  },
+  "k_threshold": 5,
+  "baseline_mean_f1": 0.8638689921594034,
+  "optimized_mean_f1": 0.8941227503297599
+}
