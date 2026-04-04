@@ -2,7 +2,7 @@
 
 > Disorder signals accumulate like water in a cup. Sustained, uncancelled disorder overflows it. Pure biophysics — no neural network, no sequence alignment, no training database.
 
-**89.47% accuracy. 0.052 ms per sequence. Seven features. Pure arithmetic.**
+**89.70% accuracy. 0.052 ms per sequence. Four features. Pure arithmetic.**
 
 Forked from [`kmesiab/concept-model-experiment-protein-folding`](https://github.com/kmesiab/concept-model-experiment-protein-folding) as an experimental implementation of the [Concept Model (4-Layer Matrix) framework](https://kevinmesiab.substack.com/p/emergent-concept-modeling-a-paradigm).
 
@@ -22,6 +22,8 @@ Forked from [`kmesiab/concept-model-experiment-protein-folding`](https://github.
 | **v7.1** | **4-feature unanimous vote** | **89.7%** | **89.8%** | **89.6%** | **5,680 seqs** |
 
 The sliding window approach plateaued at **75.4% mean F1** after six versions of architectural improvement. A single architectural change — computing features over the full sequence instead of 30-residue windows — produced a **+14% jump** to 89.4%. A subsequent ablation study showed the 3 weakest features add noise rather than signal: dropping them and requiring unanimous agreement among the 4 strong features produces the best result at **89.70%** with a simpler model.
+
+![HATCH v1→v7.1 Progression](https://files.manuscdn.com/user_upload_by_module/session_file/113883019/WszktlqwHKLWOhtc.png)
 
 ---
 
@@ -81,6 +83,12 @@ These 3 features have AUC ≤ 0.62 at the window level. Including them in the vo
 The Hydrophobic Core alone — a single threshold on a single feature — already outperforms PONDR-FIT (81%), IUPred (80%), and DISOPRED3 (82%). The other three Tier 1 features add the remaining 5% by catching edge cases where hydrophobic composition is atypical.
 
 AUC values measured on 794,870 training windows (646,623 folded, 148,247 disordered).
+
+![Single-Feature Performance and Window AUC vs Global Accuracy](https://files.manuscdn.com/user_upload_by_module/session_file/113883019/QVVspqDDcJKSIExl.png)
+
+> **The Scale Inversion:** Shannon Entropy wins globally (85.51% solo) while Bulky Hydrophobic wins locally (AUC=0.838 at W=30). The same two features, the same proteins — the ranking inverts depending on the scale of measurement. Entropy is the global blueprint. Hydrophobicity is the local engine. See [`docs/SCIENCE.md`](docs/SCIENCE.md) for the full analysis.
+
+![Feature Robustness: Remove One Tier-1 Feature](https://files.manuscdn.com/user_upload_by_module/session_file/113883019/npfIHTtUnFGSxTEV.png)
 
 ---
 
@@ -160,6 +168,8 @@ Computing the 7 features over the entire protein sequence instead of 30-residue 
 
 **5. The dominant feature needs no calibration.** Bulky Hydrophobic Frequency threshold did not move during CD optimization. The midpoint was already the optimal decision boundary for the most discriminative feature. The physics was right; we just needed to measure it carefully enough to see it.
 
+**6. Entropy is the global blueprint; hydrophobicity is the local engine.** Shannon Entropy alone achieves 85.51% global accuracy, outperforming Bulky Hydrophobic alone (84.24%) — despite Bulky Hydrophobic having higher window-level AUC (0.838 vs 0.785). The ranking inverts at the global scale because sequence complexity is the information-theoretic prerequisite for folding: a protein cannot encode a unique 3D structure without sufficient amino acid diversity. See [`docs/SCIENCE.md`](docs/SCIENCE.md).
+
 ---
 
 ## Experiment Documentation
@@ -176,6 +186,7 @@ Full per-version experiment documentation is in [`docs/EXPERIMENTS.md`](docs/EXP
 | [docs/EXP_V5.md](docs/EXP_V5.md) | v5: Coordinate Descent Calibration — plateau entry at 75.4% |
 | [docs/EXP_V6.md](docs/EXP_V6.md) | v6: Multi-Scale Ensemble + Uversky Ratio — plateau confirmed |
 | [docs/EXP_V7.md](docs/EXP_V7.md) | v7: Global Classifier + CD — 89.47% accuracy |
+| **[docs/SCIENCE.md](docs/SCIENCE.md)** | Deep-dive: entropy vs hydrophobicity, scale mismatch, robustness analysis |
 | **[docs/ROADMAP.md](docs/ROADMAP.md)** | v8+ plan: Hybrid architecture targeting 91%+ |
 
 ---
@@ -197,6 +208,7 @@ hatch/
 ├── hatch_v7_final.png           ← Final experiment summary visualization
 └── docs/
     ├── EXPERIMENTS.md           ← Experiment index + summary table
+    ├── SCIENCE.md               ← Deep-dive: entropy vs hydrophobicity finding
     ├── ROADMAP.md               ← v8+ directions
     └── EXP_V1.md → EXP_V7.md   ← Per-version experiment docs
 ```
